@@ -86,7 +86,8 @@ export default function InstitutionPicker({ id, value, onChange, institutionType
     } else if (e.key === 'Enter' && activeIndex >= 0) {
       e.preventDefault();
       pick(results[activeIndex]);
-    } else if (e.key === 'Escape') {
+    } else if (e.key === 'Escape' && open) {
+      e.stopPropagation(); // close only the list, not the dialog around it
       setOpen(false);
     }
   };

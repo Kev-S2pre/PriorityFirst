@@ -164,6 +164,11 @@ export const cloudSync = {
     rememberSynced(userId, tasks);
   },
 
+  // Ids of tasks this session last knew to be in the cloud (used to tell "deleted here" from "added elsewhere")
+  knownIds(userId) {
+    return new Set((syncedSnapshots.get(userId) || new Map()).keys());
+  },
+
   forget(userId) {
     syncedSnapshots.delete(userId);
   }

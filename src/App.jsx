@@ -15,6 +15,7 @@ import ConfirmModal from './components/ConfirmModal';
 import { storageService, DEFAULT_WEIGHTS } from './services/storageService';
 import { authService } from './services/authService';
 import { cloudSync, isCloudEnabled } from './services/cloudSync';
+import { dateKey } from './services/dayPlanner';
 import { openedFromRecoveryLink } from './services/supabaseClient';
 import { prioritizeTasks } from './services/prioritizationEngine';
 import { buildNextOccurrence } from './services/recurrence';
@@ -99,30 +100,70 @@ export default function App() {
 
   // ---- Cloud auto-save (Supabase) ----
   // syncStatus: 'local' (no cloud configured) | 'loading' | 'saving' | 'saved' | 'offline'
+  //   | 'retrying' (a save failed, trying again automatically) | 'error' (gave up; edits are kept on this device)
   const [syncStatus, setSyncStatus] = useState(isCloudEnabled ? 'loading' : 'local');
   const cloudReadyRef = useRef(false);      // this user's cloud data has been loaded
   const baselineTasksRef = useRef(tasks);   // tasks as last loaded, to spot edits made before loading finished
   const localDirtyRef = useRef(false);      // edits made while offline / before loading, not yet uploaded
   const pendingPushRef = useRef(false);     // a save is queued or in flight
   const lastLoadRef = useRef(0);
+  const retryRef = useRef({ timer: null, attempts: 0 });
   const tasksRef = useRef(tasks);
   tasksRef.current = tasks;
 
-  const loadFromCloud = useCallback(async (user) => {
+  // Edits not yet confirmed by the cloud are flagged in localStorage, so a refresh or closed tab
+  // cannot let the older cloud copy overwrite them on the next load
+  const dirtyKey = (userId) => `priorityfirst_unsynced_${userId}`;
+  const markUnsynced = (userId) => { try { localStorage.setItem(dirtyKey(userId), '1'); } catch { /* storage unavailable */ } };
+  const clearUnsynced = (userId) => { try { localStorage.removeItem(dirtyKey(userId)); } catch { /* storage unavailable */ } };
+  const hasUnsynced = (userId) => { try { return localStorage.getItem(dirtyKey(userId)) === '1'; } catch { return false; } };
+
+  const clearRetry = () => {
+    clearTimeout(retryRef.current.timer);
+    retryRef.current = { timer: null, attempts: 0 };
+  };
+
+  const loadFromCloudRef = useRef(null);
+  // Retry a failed load/save automatically: 3s, 8s, 20s, 45s, then every 60s, up to 8 attempts
+  const scheduleRetry = (user) => {
+    const delays = [3000, 8000, 20000, 45000, 60000, 60000, 60000, 60000];
+    const attempt = retryRef.current.attempts;
+    clearTimeout(retryRef.current.timer);
+    if (attempt >= delays.length) {
+      retryRef.current = { timer: null, attempts: attempt };
+      setSyncStatus('error');
+      return;
+    }
+    setSyncStatus('retrying');
+    retryRef.current = {
+      attempts: attempt + 1,
+      timer: setTimeout(() => {
+        if (navigator.onLine === false) { scheduleRetry(user); return; }
+        loadFromCloudRef.current?.(user, { isRetry: true });
+      }, delays[attempt])
+    };
+  };
+
+  const loadFromCloud = useCallback(async (user, { isRetry = false } = {}) => {
+    if (!isRetry) clearRetry();
     if (!isCloudEnabled || !user) return;
     cloudReadyRef.current = false;
     lastLoadRef.current = Date.now();
     setSyncStatus('loading');
     try {
+      const knownBefore = cloudSync.knownIds(user.id);
       const { tasks: cloudTasks, settings: cloudSettings } = await cloudSync.pull(user.id);
       const normalizedCloud = storageService.saveTasks(cloudTasks, user.id);
       cloudSync.markSynced(user.id, normalizedCloud);
 
       let nextTasks = normalizedCloud;
+      if (hasUnsynced(user.id)) localDirtyRef.current = true;
       const migratedKey = `priorityfirst_cloud_migrated_${user.id}`;
       if (localDirtyRef.current) {
         // Keep edits made while offline: local versions win, cloud-only tasks are kept
-        const merged = new Map(normalizedCloud.map(t => [t.id, t]));
+        // (a cloud task this session already knew about but that is gone locally was deleted here)
+        const localIds = new Set(tasksRef.current.map(t => t.id));
+        const merged = new Map(normalizedCloud.filter(t => !knownBefore.has(t.id) || localIds.has(t.id)).map(t => [t.id, t]));
         tasksRef.current.forEach(t => merged.set(t.id, t));
         nextTasks = storageService.saveTasks([...merged.values()], user.id);
       } else if (normalizedCloud.length === 0 && !localStorage.getItem(migratedKey)) {
@@ -148,13 +189,17 @@ export default function App() {
         await cloudSync.pushSettings(user.id, storageService.getSettings());
       }
 
+      clearUnsynced(user.id);
+      clearRetry();
       cloudReadyRef.current = true;
       setSyncStatus('saved');
     } catch (err) {
       console.error('Cloud load failed:', err);
       setSyncStatus('offline');
+      scheduleRetry(user);
     }
   }, [showToast]);
+  loadFromCloudRef.current = loadFromCloud;
 
   // Opened from a password-reset email link: show the "Set a new password" screen
   const [isPasswordRecovery, setIsPasswordRecovery] = useState(openedFromRecoveryLink);
@@ -183,21 +228,28 @@ export default function App() {
   useEffect(() => {
     if (!isCloudEnabled || !currentUser) return undefined;
     if (!cloudReadyRef.current) {
-      if (tasks !== baselineTasksRef.current) localDirtyRef.current = true;
+      if (tasks !== baselineTasksRef.current) {
+        localDirtyRef.current = true;
+        markUnsynced(currentUser.id);
+      }
       return undefined;
     }
+    if (tasks === baselineTasksRef.current) return undefined; // nothing changed since the last load
+    markUnsynced(currentUser.id);
     pendingPushRef.current = true;
     const timer = setTimeout(async () => {
       setSyncStatus('saving');
       try {
         await cloudSync.pushTasks(currentUser.id, tasks);
+        baselineTasksRef.current = tasks;
+        clearUnsynced(currentUser.id);
         setSyncStatus('saved');
       } catch (err) {
         console.error('Cloud save failed:', err);
-        // Keep the change locally and upload it when the connection returns
+        // Keep the change locally and retry automatically; the flag above protects it from being overwritten
         cloudReadyRef.current = false;
         localDirtyRef.current = true;
-        setSyncStatus('offline');
+        scheduleRetry(currentUser);
       } finally {
         pendingPushRef.current = false;
       }
@@ -209,10 +261,26 @@ export default function App() {
   useEffect(() => {
     if (!isCloudEnabled || !currentUser || !cloudReadyRef.current) return undefined;
     const timer = setTimeout(() => {
-      cloudSync.pushSettings(currentUser.id, settings).catch(err => console.error('Settings sync failed:', err));
+      cloudSync.pushSettings(currentUser.id, settings).catch(err => {
+        console.error('Settings sync failed:', err);
+        showToast('Your preferences could not be saved to your account yet. They are kept on this device.', 'error');
+      });
     }, 800);
     return () => clearTimeout(timer);
-  }, [settings, currentUser]);
+  }, [settings, currentUser, showToast]);
+
+  // Warn before closing the tab while a save is still waiting to reach the cloud
+  useEffect(() => {
+    if (!isCloudEnabled || !currentUser) return undefined;
+    const warn = (event) => {
+      if (pendingPushRef.current || localDirtyRef.current) {
+        event.preventDefault();
+        event.returnValue = '';
+      }
+    };
+    window.addEventListener('beforeunload', warn);
+    return () => window.removeEventListener('beforeunload', warn);
+  }, [currentUser]);
 
   // Pick up changes from other devices when returning to the app or coming back online
   useEffect(() => {
@@ -250,13 +318,17 @@ export default function App() {
 
   // Initial chime sound if enabled and urgent tasks exist
   useEffect(() => {
-    if (settings.soundAlertsEnabled) {
-      const urgentCount = notifications.filter(n => n.severity === 'critical' || n.severity === 'warning').length;
-      if (urgentCount > 0) {
-        // play subtle chime once after interaction or mount
-        playNotificationSound();
-      }
-    }
+    if (!settings.soundAlertsEnabled) return undefined;
+    const urgentCount = notifications.filter(n => n.severity === 'critical' || n.severity === 'warning').length;
+    if (urgentCount === 0) return undefined;
+    // Browsers only allow sound after a user gesture, so chime once on the first tap or key press
+    const chime = () => playNotificationSound();
+    window.addEventListener('pointerdown', chime, { once: true });
+    window.addEventListener('keydown', chime, { once: true });
+    return () => {
+      window.removeEventListener('pointerdown', chime);
+      window.removeEventListener('keydown', chime);
+    };
   }, []); // Run on initial launch
 
   // Authentication Session Handlers
@@ -274,6 +346,7 @@ export default function App() {
 
   const handleLogout = () => {
     if (currentUser) cloudSync.forget(currentUser.id);
+    clearRetry();
     cloudReadyRef.current = false;
     localDirtyRef.current = false;
     setSyncStatus(isCloudEnabled ? 'loading' : 'local');
@@ -407,7 +480,7 @@ export default function App() {
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
     a.href = url;
-    a.download = `PriorityFirst2_Backup_${new Date().toISOString().split('T')[0]}.json`;
+    a.download = `PriorityFirst2_Backup_${dateKey(new Date())}.json`;
     document.body.appendChild(a);
     a.click();
     document.body.removeChild(a);

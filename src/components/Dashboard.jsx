@@ -209,7 +209,7 @@ export default function Dashboard({
 
           {/* Overdue */}
           <div 
-            className="stat-card overdue" 
+            className={`stat-card${overdueTasks.length > 0 ? ' overdue' : ''}`}
             id="stat-overdue"
             onClick={() => onNavigateTab('tasks', 'overdue')}
             role="button"

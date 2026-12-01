@@ -1,3 +1,4 @@
+import { useEscapeKey } from '../hooks/useEscapeKey';
 import React, { useState, useEffect } from 'react';
 import { X, CheckCircle2, Trash2, Plus } from 'lucide-react';
 import { RECURRENCE_OPTIONS, normalizeRecurrence } from '../services/recurrence.js';
@@ -138,6 +139,9 @@ export default function TaskModal({
       onClose();
     }
   };
+
+  // Escape asks to close (with the unsaved-changes prompt); inner confirm dialogs handle their own Escape
+  useEscapeKey(handleRequestClose, isOpen && !showDiscardConfirm && !showDeleteConfirm);
 
   if (!isOpen) return null;
 

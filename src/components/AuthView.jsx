@@ -1,4 +1,5 @@
-import React, { useState, useEffect } from 'react';
+import { useEscapeKey } from '../hooks/useEscapeKey';
+import React, { useState, useEffect, useCallback } from 'react';
 import { 
   CheckCircle2, 
   LogIn, 
@@ -45,6 +46,8 @@ export default function AuthView({ onAuthSuccess, recoveryMode = false, onRecove
   const [regConfirmPassword, setRegConfirmPassword] = useState('');
   const [regAcceptedTerms, setRegAcceptedTerms] = useState(false);
   const [showTerms, setShowTerms] = useState(false);
+  const closeTerms = useCallback(() => setShowTerms(false), []);
+  useEscapeKey(closeTerms, showTerms);
   const [regDepartment, setRegDepartment] = useState('');
   const [regInstitution, setRegInstitution] = useState('');
   const [regInstitutionId, setRegInstitutionId] = useState('');
@@ -144,8 +147,11 @@ export default function AuthView({ onAuthSuccess, recoveryMode = false, onRecove
     const emailError = validateEmail(regEmail);
     if (emailError) errors.email = emailError;
 
-    if (!checkPassword(regPassword, { email: regEmail, name: regName }).isValid) {
-      errors.password = 'Your password does not meet all the requirements below.';
+    const passwordCheck = checkPassword(regPassword, { email: regEmail, name: regName });
+    if (!passwordCheck.isValid) {
+      if (passwordCheck.isCommon) errors.password = 'This password is too common. Please choose a less predictable one.';
+      else if (passwordCheck.hasPersonalInfo) errors.password = 'Your password should not contain your name or email.';
+      else errors.password = 'Your password does not meet all the requirements below.';
     }
 
     if (regPassword !== regConfirmPassword) {

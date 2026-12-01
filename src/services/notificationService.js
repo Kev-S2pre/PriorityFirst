@@ -42,6 +42,11 @@ export function playNotificationSound() {
     const AudioContext = window.AudioContext || window.webkitAudioContext;
     if (!AudioContext) return;
     const ctx = new AudioContext();
+    // Browsers block sound until the user has interacted with the page: skip quietly instead of warning
+    if (ctx.state === 'suspended') {
+      ctx.close();
+      return;
+    }
 
     const osc = ctx.createOscillator();
     const gain = ctx.createGain();
@@ -59,6 +64,7 @@ export function playNotificationSound() {
 
     osc.start();
     osc.stop(ctx.currentTime + 0.45);
+    osc.onended = () => ctx.close(); // release the audio device; browsers limit open contexts
   } catch (err) {
     // Ignore audio autoplay restrictions gracefully
     console.debug('Audio chime skipped:', err);

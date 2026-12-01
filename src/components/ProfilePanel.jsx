@@ -1,3 +1,4 @@
+import { useEscapeKey } from '../hooks/useEscapeKey';
 import React, { useState, useEffect } from 'react';
 import { X, Trash2, Save, Camera, User, Mail, CalendarDays, BadgeCheck, ArrowRight } from 'lucide-react';
 import { profileService } from '../services/profileService';
@@ -66,6 +67,8 @@ export default function ProfilePanel({ isOpen, onClose, currentUser, onProfileUp
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [isOpen]);
+
+  useEscapeKey(onClose, isOpen);
 
   if (!isOpen || !currentUser) return null;
 
