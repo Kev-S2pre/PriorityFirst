@@ -31,10 +31,12 @@ export default function Navbar({
   onLogout
 }) {
   const syncInfo = {
-    loading: { icon: RefreshCw, color: 'var(--text-muted)', label: 'Loading your saved work…', spin: true },
-    saving: { icon: RefreshCw, color: 'var(--text-muted)', label: 'Saving to your account…', spin: true },
-    saved: { icon: Cloud, color: 'var(--success)', label: 'All changes saved to your account' },
-    offline: { icon: CloudOff, color: 'var(--warning)', label: 'Offline — changes are kept on this device and will sync when you reconnect' }
+    loading: { icon: RefreshCw, color: 'var(--text-muted)', label: 'Loading your saved work…', short: 'Loading…', spin: true },
+    saving: { icon: RefreshCw, color: 'var(--text-muted)', label: 'Saving to your account…', short: 'Saving…', spin: true },
+    saved: { icon: Cloud, color: 'var(--success)', label: 'All changes saved to your account', short: 'All changes saved' },
+    offline: { icon: CloudOff, color: 'var(--warning)', label: 'Offline — changes are kept on this device and will sync when you reconnect', short: 'Offline' },
+    retrying: { icon: CloudOff, color: 'var(--warning)', label: 'Unable to save. Retrying automatically — your changes are kept on this device.', short: 'Unable to save. Retrying…' },
+    error: { icon: CloudOff, color: 'var(--danger, #dc2626)', label: 'Changes could not be saved. They are kept on this device; check your connection and reload to try again.', short: 'Changes could not be saved' }
   }[syncStatus];
   const [showNotifications, setShowNotifications] = useState(false);
   const [showLogoutConfirm, setShowLogoutConfirm] = useState(false);
@@ -144,6 +146,7 @@ export default function Navbar({
               style={{ color: syncInfo.color }}
             >
               <syncInfo.icon size={17} className={syncInfo.spin ? 'spin' : ''} />
+              <span className="sync-status-text">{syncInfo.short}</span>
             </span>
           )}
 

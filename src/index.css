@@ -1832,9 +1832,14 @@ html, body, #root { max-width: 100%; overflow-x: hidden; }
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 28px;
+  gap: 6px;
+  min-width: 28px;
   height: 36px;
 }
+
+/* The text label is for roomy screens; phones keep the compact icon (full text stays in the tooltip) */
+.sync-status-text { display: none; font-size: 0.78rem; font-weight: 600; white-space: nowrap; }
+@media (min-width: 900px) { .sync-status-text { display: inline; } }
 
 .sync-status .spin { animation: spin 1s linear infinite; }
 
