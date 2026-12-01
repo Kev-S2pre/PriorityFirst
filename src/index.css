@@ -260,6 +260,24 @@ a {
   font-size: 0.75rem;
   color: var(--text-muted);
   font-weight: 500;
+  white-space: nowrap;
+}
+.brand-name { white-space: nowrap; }
+.brand-section { flex-shrink: 0; }
+.navbar-actions { flex-shrink: 0; }
+
+/* The header shrinks in steps so it stays on one row instead of wrapping:
+   1) drop the subtitle, 2) icon-only inactive tabs (the active tab keeps its label), 3) tighter gaps */
+@media (max-width: 1440px) and (min-width: 961px) {
+  .brand-subtitle { display: none; }
+}
+@media (max-width: 1400px) and (min-width: 961px) {
+  .nav-tab-btn:not(.active) .nav-tab-label { display: none; }
+  .nav-tab-btn:not(.active) { padding: 0.5rem 0.7rem; }
+}
+@media (max-width: 1040px) and (min-width: 961px) {
+  .navbar-inner { gap: 0.5rem; }
+  .navbar-actions { gap: 0.3rem; }
 }
 
 /* Nav Tabs */
@@ -287,6 +305,8 @@ a {
   font-weight: 600;
   color: var(--text-secondary);
   transition: all var(--trans-fast);
+  white-space: nowrap; /* labels never wrap onto two lines */
+  flex-shrink: 0;
 }
 
 .nav-tab-btn:hover {
@@ -1479,7 +1499,7 @@ html, body, #root { max-width: 100%; overflow-x: hidden; }
 
 .form-hint { color: var(--text-muted); font-size: 0.75rem; }
 
-@media (max-width: 1100px) {
+@media (max-width: 960px) {
   .navbar-inner { flex-wrap: wrap; }
   .nav-tabs { order: 3; flex: 1 0 100%; max-width: 100%; }
   .navbar-actions { margin-left: auto; }
@@ -1837,9 +1857,23 @@ html, body, #root { max-width: 100%; overflow-x: hidden; }
   height: 36px;
 }
 
-/* The text label is for roomy screens; phones keep the compact icon (full text stays in the tooltip) */
-.sync-status-text { display: none; font-size: 0.78rem; font-weight: 600; white-space: nowrap; }
-@media (min-width: 900px) { .sync-status-text { display: inline; } }
+/* Failures get a visible banner under the header (see .sync-banner); the icon keeps the full text as a tooltip */
+.sync-banner {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  margin: 0.6rem -1.25rem -0.75rem;
+  padding: 0.4rem 1rem;
+  font-size: 0.8rem;
+  font-weight: 600;
+  background: rgba(245, 158, 11, 0.14);
+  color: var(--text-main); /* readable in both themes; the icon carries the warning color */
+  border-top: 1px solid var(--border-subtle);
+}
+.sync-banner svg { color: var(--warning); flex-shrink: 0; }
+.sync-banner--error { background: rgba(220, 38, 38, 0.14); }
+.sync-banner--error svg { color: var(--danger, #dc2626); }
 
 .sync-status .spin { animation: spin 1s linear infinite; }
 

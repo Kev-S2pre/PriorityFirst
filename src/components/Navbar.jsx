@@ -79,18 +79,24 @@ export default function Navbar({
               className={`nav-tab-btn ${activeTab === 'dashboard' ? 'active' : ''}`}
               onClick={() => setActiveTab('dashboard')}
               id="nav-tab-dashboard"
+              title="Dashboard"
+              aria-label={'Dashboard'}
+              aria-current={activeTab === 'dashboard' ? 'page' : undefined}
             >
               <LayoutDashboard size={16} />
-              <span>Dashboard</span>
+              <span className="nav-tab-label">Dashboard</span>
             </button>
 
             <button 
               className={`nav-tab-btn ${activeTab === 'tasks' ? 'active' : ''}`}
               onClick={() => setActiveTab('tasks')}
               id="nav-tab-tasks"
+              title="Tasks"
+              aria-label={`Tasks (${tasksCount})`}
+              aria-current={activeTab === 'tasks' ? 'page' : undefined}
             >
               <ListTodo size={16} />
-              <span>Tasks</span>
+              <span className="nav-tab-label">Tasks</span>
               {tasksCount > 0 && <span className="nav-tab-badge">{tasksCount}</span>}
             </button>
 
@@ -98,36 +104,48 @@ export default function Navbar({
               className={`nav-tab-btn ${activeTab === 'plan' ? 'active' : ''}`}
               onClick={() => setActiveTab('plan')}
               id="nav-tab-plan"
+              title="Plan My Day"
+              aria-label={'Plan My Day'}
+              aria-current={activeTab === 'plan' ? 'page' : undefined}
             >
               <CalendarClock size={16} />
-              <span>Plan My Day</span>
+              <span className="nav-tab-label">Plan My Day</span>
             </button>
 
             <button 
               className={`nav-tab-btn ${activeTab === 'prioritizer' ? 'active' : ''}`}
               onClick={() => setActiveTab('prioritizer')}
               id="nav-tab-prioritizer"
+              title="Prioritizer"
+              aria-label={'Prioritizer'}
+              aria-current={activeTab === 'prioritizer' ? 'page' : undefined}
             >
               <Sliders size={16} />
-              <span>Prioritizer</span>
+              <span className="nav-tab-label">Prioritizer</span>
             </button>
 
             <button 
               className={`nav-tab-btn ${activeTab === 'schedule' ? 'active' : ''}`}
               onClick={() => setActiveTab('schedule')}
               id="nav-tab-schedule"
+              title="Schedule"
+              aria-label={'Schedule'}
+              aria-current={activeTab === 'schedule' ? 'page' : undefined}
             >
               <Calendar size={16} />
-              <span>Schedule</span>
+              <span className="nav-tab-label">Schedule</span>
             </button>
 
             <button 
               className={`nav-tab-btn ${activeTab === 'analytics' ? 'active' : ''}`}
               onClick={() => setActiveTab('analytics')}
               id="nav-tab-analytics"
+              title="Analytics"
+              aria-label={'Analytics'}
+              aria-current={activeTab === 'analytics' ? 'page' : undefined}
             >
               <BarChart3 size={16} />
-              <span>Analytics</span>
+              <span className="nav-tab-label">Analytics</span>
             </button>
           </nav>
         ) : null}
@@ -146,7 +164,6 @@ export default function Navbar({
               style={{ color: syncInfo.color }}
             >
               <syncInfo.icon size={17} className={syncInfo.spin ? 'spin' : ''} />
-              <span className="sync-status-text">{syncInfo.short}</span>
             </span>
           )}
 
@@ -297,6 +314,14 @@ export default function Navbar({
           )}
         </div>
       </div>
+
+      {/* Visible only when saving is failing, so people never miss that changes are not yet in their account */}
+      {currentUser && ['offline', 'retrying', 'error'].includes(syncStatus) && (
+        <div className={`sync-banner sync-banner--${syncStatus}`} role="status" id="sync-banner">
+          <syncInfo.icon size={15} />
+          <span>{syncInfo.short}{syncStatus === 'offline' ? ' — changes are kept on this device' : ''}</span>
+        </div>
+      )}
 
       {/* Logout Confirmation Dialog */}
       <ConfirmModal 
