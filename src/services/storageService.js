@@ -1,7 +1,7 @@
 import { generateSampleTasks } from '../data/sampleTasks.js';
 import { durationFromTimes, normalizeCategory } from '../data/taskOptions.js';
 import { normalizeRecurrence } from './recurrence.js';
-import { DEFAULT_PLANNER } from './dayPlanner.js';
+import { DEFAULT_PLANNER, dateKey } from './dayPlanner.js';
 
 const TASKS_KEY = 'priorityfirst_tasks_v1';
 const INITIALIZED_KEY = 'priorityfirst_initialized_v1';
@@ -68,7 +68,7 @@ function sanitizeTask(task) {
     title: (task.title || 'Untitled Task').trim(),
     description: (task.description || '').trim(),
     category: normalizeCategory(task.category),
-    deadlineDate: task.deadlineDate || new Date().toISOString().split('T')[0],
+    deadlineDate: task.deadlineDate || dateKey(new Date()),
     deadlineTime: task.deadlineTime || '23:59',
     difficulty: Math.max(1, Math.min(5, Number(task.difficulty) || 3)),
     // Legacy duration-only tasks retain their duration. Time-ranged tasks are the source of truth.

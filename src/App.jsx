@@ -15,6 +15,7 @@ import ConfirmModal from './components/ConfirmModal';
 import { storageService, DEFAULT_WEIGHTS } from './services/storageService';
 import { authService } from './services/authService';
 import { cloudSync, isCloudEnabled } from './services/cloudSync';
+import { dateKey } from './services/dayPlanner';
 import { openedFromRecoveryLink } from './services/supabaseClient';
 import { prioritizeTasks } from './services/prioritizationEngine';
 import { buildNextOccurrence } from './services/recurrence';
@@ -475,7 +476,7 @@ export default function App() {
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
     a.href = url;
-    a.download = `PriorityFirst2_Backup_${new Date().toISOString().split('T')[0]}.json`;
+    a.download = `PriorityFirst2_Backup_${dateKey(new Date())}.json`;
     document.body.appendChild(a);
     a.click();
     document.body.removeChild(a);

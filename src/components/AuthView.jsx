@@ -144,8 +144,11 @@ export default function AuthView({ onAuthSuccess, recoveryMode = false, onRecove
     const emailError = validateEmail(regEmail);
     if (emailError) errors.email = emailError;
 
-    if (!checkPassword(regPassword, { email: regEmail, name: regName }).isValid) {
-      errors.password = 'Your password does not meet all the requirements below.';
+    const passwordCheck = checkPassword(regPassword, { email: regEmail, name: regName });
+    if (!passwordCheck.isValid) {
+      if (passwordCheck.isCommon) errors.password = 'This password is too common. Please choose a less predictable one.';
+      else if (passwordCheck.hasPersonalInfo) errors.password = 'Your password should not contain your name or email.';
+      else errors.password = 'Your password does not meet all the requirements below.';
     }
 
     if (regPassword !== regConfirmPassword) {
