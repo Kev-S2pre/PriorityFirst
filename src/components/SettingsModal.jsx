@@ -1,3 +1,4 @@
+import { useEscapeKey } from '../hooks/useEscapeKey';
 import React, { useState, useEffect } from 'react';
 import {
   X,
@@ -98,6 +99,8 @@ export default function SettingsModal({
       setConfirmClear(false);
     }
   }, [isOpen, initialSection]);
+
+  useEscapeKey(onClose, isOpen);
 
   if (!isOpen) return null;
 

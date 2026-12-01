@@ -1,4 +1,5 @@
-import React, { useState, useEffect } from 'react';
+import { useEscapeKey } from '../hooks/useEscapeKey';
+import React, { useState, useEffect, useCallback } from 'react';
 import { 
   CheckCircle2, 
   LogIn, 
@@ -45,6 +46,8 @@ export default function AuthView({ onAuthSuccess, recoveryMode = false, onRecove
   const [regConfirmPassword, setRegConfirmPassword] = useState('');
   const [regAcceptedTerms, setRegAcceptedTerms] = useState(false);
   const [showTerms, setShowTerms] = useState(false);
+  const closeTerms = useCallback(() => setShowTerms(false), []);
+  useEscapeKey(closeTerms, showTerms);
   const [regDepartment, setRegDepartment] = useState('');
   const [regInstitution, setRegInstitution] = useState('');
   const [regInstitutionId, setRegInstitutionId] = useState('');
