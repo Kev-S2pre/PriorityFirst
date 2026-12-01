@@ -318,13 +318,17 @@ export default function App() {
 
   // Initial chime sound if enabled and urgent tasks exist
   useEffect(() => {
-    if (settings.soundAlertsEnabled) {
-      const urgentCount = notifications.filter(n => n.severity === 'critical' || n.severity === 'warning').length;
-      if (urgentCount > 0) {
-        // play subtle chime once after interaction or mount
-        playNotificationSound();
-      }
-    }
+    if (!settings.soundAlertsEnabled) return undefined;
+    const urgentCount = notifications.filter(n => n.severity === 'critical' || n.severity === 'warning').length;
+    if (urgentCount === 0) return undefined;
+    // Browsers only allow sound after a user gesture, so chime once on the first tap or key press
+    const chime = () => playNotificationSound();
+    window.addEventListener('pointerdown', chime, { once: true });
+    window.addEventListener('keydown', chime, { once: true });
+    return () => {
+      window.removeEventListener('pointerdown', chime);
+      window.removeEventListener('keydown', chime);
+    };
   }, []); // Run on initial launch
 
   // Authentication Session Handlers
